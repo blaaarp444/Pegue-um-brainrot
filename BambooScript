@@ -1,0 +1,228 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "Auto System",
+   LoadingTitle = "Carregando...",
+   LoadingSubtitle = "by Você",
+   ConfigurationSaving = {
+      Enabled = false
+   },
+   KeySystem = false
+})
+
+-- FUNÇÃO BUY
+local function BuyItem(item)
+    game:GetService("ReplicatedStorage").Remotes.MerchantBuy:FireServer(item)
+end
+
+-- VARIÁVEIS
+local AutoCash = false
+local AutoCollectBox = false
+local AutoBuy = false
+local AutoUpgrader = false
+local AutoChamber = false
+local AutoRebirth = false
+local AutoBoost = false
+
+-- ABA MAIN
+local MainTab = Window:CreateTab("Main", 4483362458)
+
+MainTab:CreateToggle({
+   Name = "Auto Coletar Dinheiro",
+   CurrentValue = false,
+   Callback = function(Value)
+      AutoCash = Value
+      task.spawn(function()
+         while AutoCash do
+            game:GetService("ReplicatedStorage").Remotes.MoveCash:FireServer()
+            task.wait(2)
+         end
+      end)
+   end,
+})
+
+MainTab:CreateToggle({
+   Name = "ColetarCaixa",
+   CurrentValue = false,
+   Callback = function(Value)
+      AutoCollectBox = Value
+      task.spawn(function()
+         while AutoCollectBox do
+            for _, v in pairs(workspace:GetDescendants()) do
+               if v.Name == "CollectPrompt" then
+                  pcall(function()
+                     fireproximityprompt(v)
+                  end)
+               end
+            end
+            task.wait(4)
+         end
+      end)
+   end,
+})
+
+MainTab:CreateToggle({
+   Name = "Auto Rebirth",
+   CurrentValue = false,
+   Callback = function(Value)
+      AutoRebirth = Value
+      task.spawn(function()
+         while AutoRebirth do
+            game:GetService("ReplicatedStorage").Remotes.Rebirth:FireServer()
+            task.wait(5)
+         end
+      end)
+   end,
+})
+
+MainTab:CreateToggle({
+   Name = "Auto Quit Boost",
+   CurrentValue = false,
+   Callback = function(Value)
+      AutoBoost = Value
+      task.spawn(function()
+         while AutoBoost do
+            game:GetService("ReplicatedStorage").Remotes.ClaimLeaveGift:FireServer()
+            task.wait(5)
+         end
+      end)
+   end,
+})
+
+-- ABA SHOP
+local ShopTab = Window:CreateTab("Shop", 4483362458)
+
+ShopTab:CreateToggle({
+   Name = "Auto Comprar necessarios",
+   CurrentValue = false,
+   Callback = function(Value)
+      AutoBuy = Value
+   end,
+})
+
+ShopTab:CreateToggle({
+   Name = "Auto Upgrader_Ancient",
+   CurrentValue = false,
+   Callback = function(Value)
+      AutoUpgrader = Value
+   end,
+})
+
+ShopTab:CreateToggle({
+   Name = "Auto Chamber_Ancient",
+   CurrentValue = false,
+   Callback = function(Value)
+      AutoChamber = Value
+   end,
+})
+
+-- LOOP
+task.spawn(function()
+   while true do
+
+      if AutoBuy then
+         local itens = {
+            "Glass",
+            "Glass_Blue",
+            "Glass_Red",
+            "Glass_Yellow",
+            "Glass_Green",
+            "Glass_Black",
+            "Glass_White",
+            "Quartz",
+            "QuartzStairsR",
+            "QuartzStairs",
+            "QuartzSlab",
+            "QuartzPillar",
+            "QuartzCornerStairsR",
+            "QuartzCornerStairs",
+            "CarpetBlack",
+            "CarpetWhite",
+            "CarpetGold",
+            "CarpetBlue",
+            "CarpetRed",
+            "CarpetGreen",
+            "Terracotta",
+            "TerracottaWhite",
+            "TerracottaBlack",
+            "TerracottaYellow",
+            "TerracottaBlue",
+            "TerracottaGreen",
+            "TerracottaRed",
+            "Conveyor_Radioactive",
+            "DownwardsConveyor_Astral",
+            "UpwardsConveyor_Astral",
+            "Elevator",
+            "ElevatorDown",
+            "Stone",
+            "StoneSlab",
+            "StoneStairs",
+            "StoneStairsR",
+            "StoneCornerStairs",
+            "StoneCornerStairsR",
+            "StonePillar",
+            "Wood",
+            "WoodSlab",
+            "Fence",
+            "Ladder",
+            "WoodenStairs",
+            "WoodenStairsR",
+            "WoodenCornerStairs",
+            "WoodenCornerStairsR",
+            "Hartwood",
+            "HardwoodSlab",
+            "HardwoodStairs",
+            "HardwoodStairsR",
+            "HardwoodCornerStairs",
+            "HardwoodCornerStairsR",
+            "BlackStone",
+            "BlackStoneSlab",
+            "BlackStoneStairs",
+            "BlackStoneStairsR",
+            "BlackStoneCornerStairs",
+            "BlackStoneCornerStairsR",
+            "BlackStonePillar",
+            "Granite",
+            "GraniteSlab",
+            "GraniteStairs",
+            "GraniteStairsR",
+            "GraniteCornerStairs",
+            "GraniteCornerStairsR",
+            "Splitter",
+
+            -- NOVOS (corrigidos)
+            "Upgrader_Obsidian",
+            "Upgrader_Plasma",
+            "Upgrader_Astral",
+            "Chamber_Obsidian",
+            "Chamber_Plasma",
+            "Chamber_Astral",
+            "Upgrader_Ruby",
+            "Chamber_Ruby",
+            "Collector_Obsidian",
+            "Collector_Ruby",
+            "Collector_Emerald",
+            "Collector_Legendary",
+            "Collector_Epic",
+            "Collector_Rare"
+         }
+
+         for _, item in ipairs(itens) do
+            BuyItem(item)
+            task.wait()
+         end
+      end
+
+      if AutoUpgrader then
+         BuyItem("Upgrader_Void")
+         task.wait()
+      end
+
+      if AutoChamber then
+         BuyItem("Chamber_Void")
+         task.wait()
+      end
+
+      task.wait(0.1)
+   end
+end)
