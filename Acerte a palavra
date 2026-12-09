@@ -1,0 +1,685 @@
+-- WORD HUNTER | Delta Android (Lua)
+-- Buscador local de palavras. Digite letras iniciais e toque em Buscar.
+-- Clipboard: usa setclipboard quando disponível no executor.
+-- Se gethui() não existir, tenta CoreGui e depois PlayerGui.
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local WORDS = [=[
+abismo
+abóbada
+abrupto
+acácia
+acervo
+açude
+adágio
+adereço
+adubo
+afeto
+afluente
+afresco
+agouro
+agravo
+alameda
+alicerce
+aljava
+alpendre
+alquimia
+alvéolo
+âmbar
+ameixa
+amuleto
+anátema
+ancoradouro
+andorinha
+anexo
+antídoto
+antologia
+aquário
+arbusto
+arcabouço
+ardósia
+argila
+aríete
+aroma
+arquipélago
+artéria
+asilo
+astúcia
+atavio
+audição
+aurora
+avaria
+azulejo
+báculo
+bagagem
+baluarte
+bambuzal
+banquete
+barlavento
+basalto
+bastião
+batente
+berilo
+bifurcação
+bizarro
+boato
+bordado
+bravura
+brejo
+bruma
+bússola
+cabedal
+cabide
+cálice
+caldeira
+caligrafia
+candeia
+canícula
+cantil
+capricho
+caramujo
+caravela
+carência
+carranca
+cascalho
+catavento
+cativeiro
+cautela
+caverna
+caxambu
+celeiro
+cenário
+centelha
+cerâmica
+chafariz
+choupana
+chuvisco
+ciclone
+cizânia
+claraboia
+claustro
+cobiça
+colmeia
+cometa
+concha
+conclave
+confeito
+conjetura
+consórcio
+contorno
+corcova
+cordilheira
+cornija
+corredeira
+cratera
+crepúsculo
+crisol
+crônica
+crustáceo
+cunhagem
+curral
+dádiva
+debrum
+decoro
+dédalo
+delírio
+demanda
+desatino
+desfecho
+desígnio
+desvelo
+diadema
+diapasão
+dilúvio
+dossel
+eclipse
+efígie
+eflúvio
+elmo
+embargo
+emblema
+empório
+encosta
+engrenagem
+enigma
+entressafra
+epílogo
+equidade
+escadaria
+escárnio
+escombro
+esfinge
+esmero
+espectro
+esquife
+estalagem
+estilhaço
+estirpe
+estopim
+estratagema
+estuario
+etéreo
+exílio
+fábula
+fachada
+falésia
+fanal
+farândola
+fardo
+fenda
+ferrugem
+festim
+filigrana
+flâmula
+floresta
+fragata
+frêmito
+fuligem
+fulgor
+funil
+furdúncio
+gabinete
+gargalo
+garimpo
+gazebo
+geodo
+gérmen
+girândola
+glaciar
+gleba
+gongo
+granizo
+grinalda
+gruta
+guarida
+harpa
+haste
+herança
+horizonte
+hoste
+ilharga
+imbróglio
+ímpeto
+incenso
+indício
+infortúnio
+inóspito
+insígnia
+interlúdio
+intempérie
+intriga
+invólucro
+jazida
+jornada
+lacre
+lajedo
+lamparina
+lantejoula
+lapidação
+latíbulo
+legado
+lenda
+leque
+limoeiro
+limiar
+linhagem
+litígio
+lóbrego
+lombo
+lousa
+lúgubre
+madeiro
+majestade
+malogro
+manancial
+mandinga
+manguezal
+marquise
+matiz
+meandro
+melindre
+mirante
+miscelânea
+moinho
+moldura
+monólito
+mosaico
+mosteiro
+muralha
+nácar
+nascente
+neblina
+nicho
+nódoa
+notório
+obelisco
+obstáculo
+ocaso
+orvalho
+ossada
+ourives
+oxalá
+oxidar
+oxidação
+oxigênio
+oxímetro
+oxímoro
+oxiúro
+palanque
+palhoça
+paliçada
+papiro
+parapeito
+parcela
+parêntese
+passadiço
+pátina
+pedregulho
+penhasco
+percalço
+perene
+pergaminho
+peripécia
+persiana
+pérgola
+pestana
+pétreo
+píer
+pináculo
+pioneiro
+pirâmide
+planalto
+plumagem
+poente
+pórtico
+preâmbulo
+precipício
+prisma
+proeza
+prolífico
+promontório
+prosaico
+provisão
+quimera
+quiproquó
+ramagem
+rancho
+recanto
+recesso
+relicário
+remanso
+represa
+resquício
+retalho
+retórica
+ribanceira
+rincão
+risco
+rochedo
+romaria
+rosácea
+safira
+salitre
+santuário
+sarjeta
+sépia
+serenata
+serrote
+silhueta
+sinuoso
+sobrado
+solstício
+sótão
+subterfúgio
+sudário
+suntuoso
+talismã
+tangerina
+tapera
+taramela
+teia
+tempero
+tenacidade
+terreno
+tesouro
+torrente
+trajeto
+transe
+travessia
+trégua
+trincheira
+turbilhão
+umbra
+unguento
+urze
+utopia
+vagalume
+várzea
+veleiro
+vereda
+vertigem
+vestígio
+vigília
+vinhedo
+vórtice
+xaxim
+zênite
+zimbro
+zodíaco
+]=]
+
+local function normalize(s)
+    s = string.lower(tostring(s or ""))
+    local map = {
+        ["á"]="a",["à"]="a",["â"]="a",["ã"]="a",["ä"]="a",
+        ["é"]="e",["è"]="e",["ê"]="e",["ë"]="e",
+        ["í"]="i",["ì"]="i",["î"]="i",["ï"]="i",
+        ["ó"]="o",["ò"]="o",["ô"]="o",["õ"]="o",["ö"]="o",
+        ["ú"]="u",["ù"]="u",["û"]="u",["ü"]="u",["ç"]="c"
+    }
+    for a,b in pairs(map) do s = s:gsub(a,b) end
+    return s
+end
+
+local dictionary, seen = {}, {}
+for word in WORDS:gmatch("[^\r\n]+") do
+    word = word:match("^%s*(.-)%s*$")
+    local key = normalize(word)
+    if word ~= "" and not seen[key] then
+        seen[key] = true
+        table.insert(dictionary, {word = word, key = key})
+    end
+end
+
+local function getParent()
+    if typeof(gethui) == "function" then
+        local ok, result = pcall(gethui)
+        if ok and result then return result end
+    end
+    local ok, player = pcall(function() return Players.LocalPlayer end)
+    if ok and player then
+        local ok2, pg = pcall(function() return player:WaitForChild("PlayerGui") end)
+        if ok2 and pg then return pg end
+    end
+    return CoreGui
+end
+
+local parent = getParent()
+local old = parent:FindFirstChild("WordHunterDelta")
+if old then old:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "WordHunterDelta"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+pcall(function() gui.Parent = parent end)
+if not gui.Parent then
+    gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local function make(class, props, parentObj)
+    local obj = Instance.new(class)
+    for k,v in pairs(props) do
+        pcall(function() obj[k] = v end)
+    end
+    obj.Parent = parentObj
+    return obj
+end
+
+local function corner(obj, radius)
+    make("UICorner", {CornerRadius = UDim.new(0, radius or 9)}, obj)
+end
+
+local main = make("Frame", {
+    Name = "Main",
+    Size = UDim2.new(0, 330, 0, 440),
+    Position = UDim2.new(0.5, -165, 0.5, -220),
+    BackgroundColor3 = Color3.fromRGB(20, 22, 30),
+    BorderSizePixel = 0,
+    Active = true
+}, gui)
+corner(main, 14)
+make("UIStroke", {Color = Color3.fromRGB(76, 83, 112), Thickness = 1}, main)
+
+local top = make("Frame", {
+    Size = UDim2.new(1, 0, 0, 48),
+    BackgroundColor3 = Color3.fromRGB(29, 32, 44),
+    BorderSizePixel = 0
+}, main)
+corner(top, 14)
+
+make("TextLabel", {
+    Size = UDim2.new(1, -95, 1, 0),
+    Position = UDim2.fromOffset(14, 0),
+    BackgroundTransparency = 1,
+    Text = "WORD HUNTER",
+    TextColor3 = Color3.fromRGB(240, 242, 250),
+    Font = Enum.Font.GothamBold,
+    TextSize = 17,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, top)
+
+local minimize = make("TextButton", {
+    Size = UDim2.fromOffset(34, 30),
+    Position = UDim2.new(1, -76, 0, 9),
+    BackgroundColor3 = Color3.fromRGB(54, 58, 76),
+    Text = "—",
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 18
+}, top)
+corner(minimize, 8)
+
+local close = make("TextButton", {
+    Size = UDim2.fromOffset(34, 30),
+    Position = UDim2.new(1, -38, 0, 9),
+    BackgroundColor3 = Color3.fromRGB(130, 55, 65),
+    Text = "×",
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 20
+}, top)
+corner(close, 8)
+
+make("TextLabel", {
+    Size = UDim2.new(1, -28, 0, 24),
+    Position = UDim2.fromOffset(14, 57),
+    BackgroundTransparency = 1,
+    Text = "Digite as letras que apareceram no jogo",
+    TextColor3 = Color3.fromRGB(165, 171, 190),
+    Font = Enum.Font.Gotham,
+    TextSize = 11,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, main)
+
+local input = make("TextBox", {
+    Size = UDim2.new(1, -28, 0, 42),
+    Position = UDim2.fromOffset(14, 84),
+    BackgroundColor3 = Color3.fromRGB(37, 41, 55),
+    TextColor3 = Color3.fromRGB(255,255,255),
+    PlaceholderColor3 = Color3.fromRGB(140,145,163),
+    PlaceholderText = "Ex.: ox, ar, tri...",
+    Text = "",
+    ClearTextOnFocus = false,
+    Font = Enum.Font.GothamMedium,
+    TextSize = 17
+}, main)
+corner(input, 9)
+
+local search = make("TextButton", {
+    Size = UDim2.new(1, -28, 0, 38),
+    Position = UDim2.fromOffset(14, 136),
+    BackgroundColor3 = Color3.fromRGB(91, 88, 205),
+    Text = "BUSCAR PALAVRAS",
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 13
+}, main)
+corner(search, 9)
+
+local status = make("TextLabel", {
+    Size = UDim2.new(1, -28, 0, 26),
+    Position = UDim2.fromOffset(14, 180),
+    BackgroundTransparency = 1,
+    Text = #dictionary .. " palavras na base local",
+    TextColor3 = Color3.fromRGB(160,166,185),
+    Font = Enum.Font.Gotham,
+    TextSize = 11,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, main)
+
+local list = make("ScrollingFrame", {
+    Size = UDim2.new(1, -28, 1, -222),
+    Position = UDim2.fromOffset(14, 210),
+    BackgroundColor3 = Color3.fromRGB(27, 30, 41),
+    BorderSizePixel = 0,
+    ScrollBarThickness = 4,
+    CanvasSize = UDim2.new(0,0,0,0),
+    AutomaticCanvasSize = Enum.AutomaticSize.Y
+}, main)
+corner(list, 9)
+make("UIPadding", {
+    PaddingTop = UDim.new(0,7),
+    PaddingBottom = UDim.new(0,7),
+    PaddingLeft = UDim.new(0,7),
+    PaddingRight = UDim.new(0,7)
+}, list)
+local layout = make("UIListLayout", {
+    Padding = UDim.new(0,5),
+    SortOrder = Enum.SortOrder.LayoutOrder
+}, list)
+
+local function clearList()
+    for _, child in ipairs(list:GetChildren()) do
+        if child:IsA("Frame") or child:IsA("TextLabel") then child:Destroy() end
+    end
+end
+
+local function notifyCopy(word)
+    local ok = false
+    if typeof(setclipboard) == "function" then
+        ok = pcall(setclipboard, word)
+    elseif typeof(toclipboard) == "function" then
+        ok = pcall(toclipboard, word)
+    end
+    status.Text = ok and ("Copiado: " .. word) or ("Selecione e copie: " .. word)
+end
+
+local function searchWords()
+    local query = normalize(input.Text):gsub("%s+", "")
+    clearList()
+    if query == "" then
+        status.Text = "Digite uma ou mais letras primeiro."
+        return
+    end
+
+    local matches = {}
+    for _, entry in ipairs(dictionary) do
+        if entry.key:sub(1, #query) == query then
+            table.insert(matches, entry)
+        end
+    end
+
+    table.sort(matches, function(a,b)
+        if #a.key ~= #b.key then return #a.key < #b.key end
+        return a.key < b.key
+    end)
+
+    local shown = math.min(#matches, 50)
+    status.Text = #matches .. " resultado(s) • exibindo " .. shown
+
+    if shown == 0 then
+        make("TextLabel", {
+            Size = UDim2.new(1, -4, 0, 38),
+            BackgroundTransparency = 1,
+            Text = "Nenhuma palavra encontrada.",
+            TextColor3 = Color3.fromRGB(180,184,198),
+            Font = Enum.Font.Gotham,
+            TextSize = 12
+        }, list)
+        return
+    end
+
+    for i = 1, shown do
+        local entry = matches[i]
+        local row = make("Frame", {
+            Size = UDim2.new(1, -2, 0, 38),
+            BackgroundColor3 = Color3.fromRGB(40, 44, 59),
+            BorderSizePixel = 0,
+            LayoutOrder = i
+        }, list)
+        corner(row, 7)
+
+        make("TextLabel", {
+            Size = UDim2.new(1, -82, 1, 0),
+            Position = UDim2.fromOffset(10, 0),
+            BackgroundTransparency = 1,
+            Text = entry.word,
+            TextColor3 = Color3.fromRGB(235,237,246),
+            Font = Enum.Font.GothamMedium,
+            TextSize = 13,
+            TextXAlignment = Enum.TextXAlignment.Left
+        }, row)
+
+        local copy = make("TextButton", {
+            Size = UDim2.fromOffset(66, 28),
+            Position = UDim2.new(1, -72, 0.5, -14),
+            BackgroundColor3 = Color3.fromRGB(78, 83, 117),
+            Text = "COPIAR",
+            TextColor3 = Color3.new(1,1,1),
+            Font = Enum.Font.GothamBold,
+            TextSize = 10
+        }, row)
+        corner(copy, 6)
+        copy.Activated:Connect(function() notifyCopy(entry.word) end)
+    end
+end
+
+search.Activated:Connect(searchWords)
+input.FocusLost:Connect(function(enterPressed)
+    if enterPressed then searchWords() end
+end)
+
+local minimized = false
+local oldSize = main.Size
+minimize.Activated:Connect(function()
+    minimized = not minimized
+    for _, child in ipairs(main:GetChildren()) do
+        if child ~= top and child:IsA("GuiObject") then child.Visible = not minimized end
+    end
+    main.Size = minimized and UDim2.new(0,330,0,48) or oldSize
+    minimize.Text = minimized and "+" or "—"
+end)
+close.Activated:Connect(function() gui:Destroy() end)
+
+-- Arrastar usando toque ou mouse pela barra superior.
+local dragging, dragInput, dragStart, startPos
+top.InputBegan:Connect(function(inputObject)
+    if inputObject.UserInputType == Enum.UserInputType.MouseButton1
+    or inputObject.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = inputObject.Position
+        startPos = main.Position
+        inputObject.Changed:Connect(function()
+            if inputObject.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+top.InputChanged:Connect(function(inputObject)
+    if inputObject.UserInputType == Enum.UserInputType.MouseMovement
+    or inputObject.UserInputType == Enum.UserInputType.Touch then
+        dragInput = inputObject
+    end
+end)
+UserInputService.InputChanged:Connect(function(inputObject)
+    if dragging and inputObject == dragInput then
+        local delta = inputObject.Position - dragStart
+        main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X,
+                                  startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+print("[Word Hunter] carregado: " .. #dictionary .. " palavras.")
